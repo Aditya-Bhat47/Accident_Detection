@@ -2,8 +2,9 @@ package com.example.accidentdetection.ui;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
-import android.util.Patterns;
+import android.os.CountDownTimer;
 import android.view.View;
 import android.widget.Toast;
 
@@ -17,7 +18,11 @@ import com.example.accidentdetection.R;
 import com.example.accidentdetection.model.AuthResponse;
 import com.example.accidentdetection.model.LoginRequest;
 import com.example.accidentdetection.network.ApiClient;
+import com.example.accidentdetection.utils.InputValidator;
+import com.example.accidentdetection.utils.LockPolicy;
+import com.example.accidentdetection.utils.LoginGuard;
 import com.example.accidentdetection.utils.SessionManager;
+import com.example.accidentdetection.utils.Watchers;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -32,6 +37,9 @@ public class LoginPage extends AppCompatActivity {
     private TextInputEditText etEmail, etPassword;
     private MaterialButton btnLogin;
     private SessionManager session;
+    private LoginGuard guard;
+    private CountDownTimer lockTimer;
+    private boolean locked = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +53,7 @@ public class LoginPage extends AppCompatActivity {
         });
 
         session = new SessionManager(this);
+        guard = new LoginGuard(this);
 
         tilEmail = findViewById(R.id.tilEmail);
         tilPassword = findViewById(R.id.tilPassword);
@@ -52,20 +61,34 @@ public class LoginPage extends AppCompatActivity {
         etPassword = findViewById(R.id.etPassword);
         btnLogin = findViewById(R.id.btnLogin);
 
+        // an error goes away as soon as you start fixing it
+        etEmail.addTextChangedListener(Watchers.after(() -> tilEmail.setError(null)));
+        etPassword.addTextChangedListener(Watchers.after(() -> {
+            if (!locked) tilPassword.setError(null);
+        }));
+
         btnLogin.setOnClickListener(v -> attemptLogin());
         findViewById(R.id.tvRegister).setOnClickListener(v ->
                 startActivity(new Intent(this, RegisterPage.class)));
 
         setupSkipButton();
+
+        long left = guard.remainingLockMs();      // a lock survives closing the app
+        if (left > 0) startLockCountdown(left);
     }
 
 
+    /**
+     * The shortcut that skips login exists only in DEBUG builds (installed from Android Studio).
+     * A release build hides it, so nobody can walk past the login screen.
+     */
     private void setupSkipButton() {
         MaterialButton btnSkip = findViewById(R.id.btnSkip);
-        if (btnSkip == null) {
-            Toast.makeText(this,
-                    "btnSkip is missing from activity_login_page.xml",
-                    Toast.LENGTH_LONG).show();
+        if (btnSkip == null) return;
+
+        boolean debugBuild = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (!debugBuild) {
+            btnSkip.setVisibility(View.GONE);
             return;
         }
         btnSkip.setVisibility(View.VISIBLE);
@@ -79,15 +102,28 @@ public class LoginPage extends AppCompatActivity {
         tilEmail.setError(null);
         tilPassword.setError(null);
 
-        String email = etEmail.getText().toString().trim();
+        long lockLeft = guard.remainingLockMs();
+        if (lockLeft > 0) {
+            startLockCountdown(lockLeft);
+            return;
+        }
+
+        String email = InputValidator.cleanEmail(etEmail.getText().toString());
         String password = etPassword.getText().toString();
 
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            tilEmail.setError("Enter a valid email");
+        String emailError = InputValidator.validateEmailFormat(email);
+        if (emailError != null) {
+            tilEmail.setError(emailError);
+            etEmail.requestFocus();
             return;
         }
         if (password.isEmpty()) {
             tilPassword.setError("Enter your password");
+            etPassword.requestFocus();
+            return;
+        }
+        if (password.length() > InputValidator.PASSWORD_MAX) {
+            tilPassword.setError("That password is too long");
             return;
         }
 
@@ -103,6 +139,7 @@ public class LoginPage extends AppCompatActivity {
 
                         if (res.isSuccessful() && res.body() != null
                                 && res.body().getToken() != null) {
+                            guard.reset();
                             session.saveSession(res.body().getToken(), res.body().getName());
                             Toast.makeText(LoginPage.this,
                                     "Welcome, " + session.getUserName(),
@@ -110,7 +147,13 @@ public class LoginPage extends AppCompatActivity {
                             goToNextScreen();
                         } else if (res.code() == 401 || res.code() == 403) {
                             // Don't reveal which one was wrong
-                            tilPassword.setError("Incorrect email or password");
+                            if (guard.recordFailure()) {
+                                startLockCountdown(guard.remainingLockMs());
+                            } else {
+                                int left = guard.attemptsLeft();
+                                tilPassword.setError("Incorrect email or password ("
+                                        + left + (left == 1 ? " attempt" : " attempts") + " left)");
+                            }
                         } else {
                             Toast.makeText(LoginPage.this,
                                     "Server error (" + res.code() + "). Try again.",
@@ -130,8 +173,36 @@ public class LoginPage extends AppCompatActivity {
     }
 
     private void setLoading(boolean loading) {
-        btnLogin.setEnabled(!loading);
-        btnLogin.setText(loading ? "LOGGING IN..." : "LOG IN");
+        btnLogin.setEnabled(!loading && !locked);
+        if (!locked) btnLogin.setText(loading ? "LOGGING IN..." : "LOG IN");
+    }
+
+    /** After too many wrong passwords the button waits (30 s, then longer each time). */
+    private void startLockCountdown(long ms) {
+        if (lockTimer != null) lockTimer.cancel();
+        locked = true;
+        btnLogin.setEnabled(false);
+        tilPassword.setError("Too many wrong attempts. Please wait.");
+        lockTimer = new CountDownTimer(Math.min(ms, LockPolicy.MAX_MS), 1000) {
+            @Override
+            public void onTick(long left) {
+                btnLogin.setText("TRY AGAIN IN " + ((left + 999) / 1000) + " s");
+            }
+
+            @Override
+            public void onFinish() {
+                locked = false;
+                btnLogin.setEnabled(true);
+                btnLogin.setText("LOG IN");
+                tilPassword.setError(null);
+            }
+        }.start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (lockTimer != null) lockTimer.cancel();
+        super.onDestroy();
     }
 
     private void goToNextScreen() {

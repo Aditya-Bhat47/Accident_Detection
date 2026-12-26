@@ -2,6 +2,7 @@ package com.example.accidentdetection.ui;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -14,6 +15,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -25,13 +27,20 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.example.accidentdetection.MonitoringService;
 import com.example.accidentdetection.R;
+import com.example.accidentdetection.detection.AccidentDetails;
+import com.example.accidentdetection.detection.EventDetails;
+import com.example.accidentdetection.detection.SeverityAssessor;
+import com.example.accidentdetection.utils.AccidentExtras;
+import com.example.accidentdetection.utils.NearbyServicesCache;
 import com.example.accidentdetection.utils.GpsFilter;
 import com.example.accidentdetection.utils.SosHelper;
 import com.google.android.gms.location.FusedLocationProviderClient;
@@ -49,6 +58,9 @@ public class AlertActivity extends AppCompatActivity {
 
     /** True while the alert is on screen. The service must not open a second one. */
     public static volatile boolean isShowing = false;
+
+    /** elapsedRealtime() of the last time the screen opened. MonitoringService's fail-safe reads it. */
+    public static volatile long lastShownAt = 0L;
 
     private static final int MANUAL_COUNTDOWN_SECONDS = 10;
     private static final float RESUME_KMH = 15f;
@@ -68,7 +80,10 @@ public class AlertActivity extends AppCompatActivity {
 
     private View groupCountdown, groupSent;
     private TextView tvSeconds, tvCountdownText, tvSentTitle, tvSentInfo;
-    private MaterialButton btnOk, btnSendNow, btnSafe, btnCall112;
+    private MaterialButton btnOk, btnSendNow, btnSafe, btnCall112, btnCallHospital, btnCallPolice;
+    private AccidentDetails details;          // what the sensors measured (null: manual SOS / test)
+    private boolean noResponse = false;       // true when the countdown ran out unanswered
+    private boolean usedSampleValues = false; // test alert started from Settings: no real sensor data
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,6 +98,11 @@ public class AlertActivity extends AppCompatActivity {
         });
 
         isShowing = true;
+        lastShownAt = SystemClock.elapsedRealtime();
+
+        // The screen has taken over: silence the alert notification (it rings until answered).
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(MonitoringService.ID_ALERT);
         type = getIntent().getStringExtra(EXTRA_TYPE);
         if (type == null) type = SosHelper.TYPE_AUTO;
 
@@ -96,6 +116,14 @@ public class AlertActivity extends AppCompatActivity {
         btnSendNow = findViewById(R.id.btnSendNow);
         btnSafe = findViewById(R.id.btnSafe);
         btnCall112 = findViewById(R.id.btnCall112);
+        btnCallHospital = findViewById(R.id.btnCallHospital);
+        btnCallPolice = findViewById(R.id.btnCallPolice);
+        details = AccidentExtras.read(getIntent());
+        if (details == null && SosHelper.TYPE_TEST.equals(type)) {
+            // A test started from Settings has no sensor data, so use typical crash values
+            details = new AccidentDetails(6.5f, 42f, 5f, 60f, 18f, 90);
+            usedSampleValues = true;
+        }
         TextView tvDetail = findViewById(R.id.tvDetail);
         TextView tvTestBanner = findViewById(R.id.tvTestBanner);
 
@@ -149,6 +177,7 @@ public class AlertActivity extends AppCompatActivity {
             @Override
             public void onFinish() {
                 tvSeconds.setText("0");
+                noResponse = true;          // nobody answered: that raises the severity estimate
                 triggerSend();
             }
         }.start();
@@ -168,17 +197,24 @@ public class AlertActivity extends AppCompatActivity {
         btnOk.setEnabled(false);
         btnSendNow.setEnabled(false);
 
-        SosHelper.sendSos(this, type, reached -> {
+        SosHelper.sendSos(this, type, details, noResponse, reached -> {
             if (isFinishing() || isDestroyed()) return;
             showSent(reached);
         });
+    }
+
+    /** The readings and severity estimate saved with this alert in History. */
+    private String detailsText(boolean noResp) {
+        if (details == null) return null;
+        return EventDetails.from(details, SeverityAssessor.assess(details, noResp), noResp, 0, false)
+                .encode();
     }
 
     private void cancel(String status) {
         if (finished) return;
         finished = true;
         stopEverything();
-        SosHelper.logHistory(this, type, status, "");
+        SosHelper.logHistory(this, type, status, "", detailsText(false));
         Toast.makeText(this, "Alert cancelled. Stay safe!", Toast.LENGTH_SHORT).show();
         finish();
     }
@@ -186,7 +222,7 @@ public class AlertActivity extends AppCompatActivity {
     private void finishTest() {
         finished = true;
         stopEverything();
-        SosHelper.logHistory(this, type, "Test completed - no message", "");
+        SosHelper.logHistory(this, type, "Test completed - no message", "", detailsText(noResponse));
         groupCountdown.setVisibility(View.GONE);
         groupSent.setVisibility(View.VISIBLE);
         tvSentTitle.setText("TEST COMPLETE");
@@ -194,6 +230,16 @@ public class AlertActivity extends AppCompatActivity {
         btnSafe.setVisibility(View.GONE);
         btnCall112.setVisibility(View.GONE);
         backCallback.setEnabled(false);
+
+        // Show exactly what a real alert would have sent, so the wording can be checked safely.
+        SosHelper.buildPreview(this, details, noResponse, text -> {
+            if (isFinishing() || isDestroyed()) return;
+            new AlertDialog.Builder(this)
+                    .setTitle("Message preview (nothing was sent)")
+                    .setMessage((usedSampleValues ? "Sample sensor values were used.\n\n" : "") + text)
+                    .setPositiveButton("OK", null)
+                    .show();
+        });
     }
 
     private void showSent(int reached) {
@@ -201,11 +247,24 @@ public class AlertActivity extends AppCompatActivity {
         groupSent.setVisibility(View.VISIBLE);
         backCallback.setEnabled(false);
 
+        SeverityAssessor.Severity severity = SeverityAssessor.assess(details, noResponse);
+
         if (reached > 0) {
+            StringBuilder info = new StringBuilder("Your location and medical details were sent to "
+                    + reached + (reached == 1 ? " contact." : " contacts."));
+            if (severity.level != SeverityAssessor.Level.UNKNOWN) {
+                info.append("\nEstimated severity: ").append(severity.shortText());
+            }
+            if (SosHelper.willAlertServices(this, type, severity)) {
+                info.append("\nThe police / hospital numbers from Settings were also texted.");
+            } else if (severity.alertsServices()) {
+                info.append("\nThis looks serious: call 112 for police and an ambulance.");
+            }
+            info.append("\nLive location updates continue for 30 minutes.");
+            info.append("\nYou will get a warning if any message fails to send.");
+
             tvSentTitle.setText("SOS SENT");
-            tvSentInfo.setText("Your location and medical details were sent to " + reached
-                    + (reached == 1 ? " contact." : " contacts.")
-                    + "\nLive location updates continue for 30 minutes.");
+            tvSentInfo.setText(info.toString());
             btnSafe.setVisibility(View.VISIBLE);
         } else {
             tvSentTitle.setText("COULD NOT SEND");
@@ -214,6 +273,22 @@ public class AlertActivity extends AppCompatActivity {
             btnSafe.setVisibility(View.GONE);
         }
         btnCall112.setVisibility(View.VISIBLE);
+
+        NearbyServicesCache.Snapshot nearby = NearbyServicesCache.latest(this);
+        bindCall(btnCallHospital, "CALL HOSPITAL", nearby == null ? null : nearby.hospital);
+        bindCall(btnCallPolice, "CALL POLICE", nearby == null ? null : nearby.police);
+    }
+
+    /** Shows a one-tap call button when the nearest place has a phone number on the map. */
+    private void bindCall(MaterialButton button, String label, NearbyServicesCache.Place place) {
+        if (place == null || place.phone.isEmpty()) {
+            button.setVisibility(View.GONE);
+            return;
+        }
+        button.setText(label + ": " + place.name);
+        button.setVisibility(View.VISIBLE);
+        button.setOnClickListener(v -> startActivity(
+                new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(place.phone)))));
     }
 
     private void sendSafe() {
@@ -355,7 +430,7 @@ public class AlertActivity extends AppCompatActivity {
         stopEverything();
         isShowing = false;
         if (aborted && !SosHelper.TYPE_TEST.equals(type)) {
-            SosHelper.sendSos(getApplicationContext(), type, null);
+            SosHelper.sendSos(getApplicationContext(), type, details, true, null);
         }
         super.onDestroy();
     }

@@ -12,4 +12,7 @@ public class HistoryEntry {
     public String type;
     public String status;
     public String mapLink;
+
+    /** Sensor readings, severity and delivery (see EventDetails). Null for older rows. */
+    public String details;
 }

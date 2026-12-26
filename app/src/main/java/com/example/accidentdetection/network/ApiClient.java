@@ -1,7 +1,9 @@
 package com.example.accidentdetection.network;
 
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 
+import com.example.accidentdetection.utils.AppConfig;
 import com.example.accidentdetection.utils.SessionManager;
 
 import java.util.concurrent.TimeUnit;
@@ -13,7 +15,14 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
-    public static final String BASE_URL = "http://10.0.2.2:8080/";
+    /**
+     * Debug builds (from Android Studio) use AppConfig.DEBUG_BASE_URL, which may be plain http.
+     * Release builds use AppConfig.RELEASE_BASE_URL, which must be https.
+     */
+    public static String baseUrl(Context context) {
+        boolean debugBuild = (context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        return debugBuild ? AppConfig.DEBUG_BASE_URL : AppConfig.RELEASE_BASE_URL;
+    }
 
     private static ApiService service;
 
@@ -39,7 +48,7 @@ public class ApiClient {
                     .build();
 
             service = new Retrofit.Builder()
-                    .baseUrl(BASE_URL)
+                    .baseUrl(baseUrl(context))
                     .client(client)
                     .addConverterFactory(GsonConverterFactory.create())
                     .build()

@@ -16,6 +16,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.accidentdetection.R;
+import com.example.accidentdetection.utils.StartRouter;
+import com.example.accidentdetection.utils.SessionManager;
 
 
 public class SplashScreen extends AppCompatActivity {
@@ -78,16 +80,14 @@ public class SplashScreen extends AppCompatActivity {
     }
 
     private void goToNextScreen() {
-        SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
-        boolean firstLaunch = prefs.getBoolean("first_launch", true);
-        Intent intent;
-        if(firstLaunch){
-            intent = new Intent(this, LoginPage.class);
-        }else{
-            intent=new Intent(this, MainActivity.class);
-        }
-        startActivity(intent);
-        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+        // consent first, then login (if switched on), permissions, Home
+        startActivity(new Intent(this, StartRouter.next(this)));
+
+        overridePendingTransition(
+                android.R.anim.fade_in,
+                android.R.anim.fade_out
+        );
+
         finish();
     }
 

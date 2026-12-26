@@ -1,0 +1,35 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F5F5F5" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView android:id="@+id/tvBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:padding="6dp" android:text="← Back to history" android:textColor="#1976D2" android:textStyle="bold"/>
+        <TextView android:id="@+id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="#212121" android:textSize="24sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/tvStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="15sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/tvWhen" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:layout_marginBottom="16dp" android:textColor="#757575" android:textSize="14sp"/>
+        <!--  Severity  -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardSeverity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:visibility="gone" app:cardCornerRadius="14dp" app:cardElevation="2dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Estimated severity" android:textColor="#757575" android:textSize="13sp"/>
+                <TextView android:id="@+id/tvSevLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textSize="26sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/tvSevFactors" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#212121" android:textSize="14sp"/>
+                <TextView android:id="@+id/tvConfidence" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#757575" android:textSize="13sp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <!--  Sensor readings  -->
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardCornerRadius="14dp" app:cardElevation="2dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sensor readings" android:textColor="#757575" android:textSize="13sp"/>
+                <TextView android:id="@+id/tvSensors" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:lineSpacingMultiplier="1.25" android:textColor="#212121" android:textSize="15sp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <!--  Who was alerted  -->
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" app:cardCornerRadius="14dp" app:cardElevation="2dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Who was alerted" android:textColor="#757575" android:textSize="13sp"/>
+                <TextView android:id="@+id/tvDelivery" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:lineSpacingMultiplier="1.25" android:textColor="#212121" android:textSize="15sp"/>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnMap" style="@style/Widget.MaterialComponents.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="52dp" android:text="OPEN LOCATION IN MAPS" android:textColor="#1976D2" android:visibility="gone" app:cornerRadius="12dp" app:strokeColor="#1976D2"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnPdf" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="10dp" android:backgroundTint="#D32F2F" android:text="EXPORT THIS EVENT AS PDF" android:textColor="#FFFFFF" app:cornerRadius="12dp"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnDelete" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Delete this event" android:textColor="#757575"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="Severity is an estimate from phone sensors, not a medical assessment." android:textColor="#9E9E9E" android:textSize="12sp"/>
+    </LinearLayout>
+</ScrollView>

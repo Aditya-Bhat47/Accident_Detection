@@ -1,99 +1,67 @@
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
-    <uses-feature android:name="android.hardware.location" android:required="false" />
-    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
-    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="true" />
-    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
-
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-    <uses-permission android:name="android.permission.SEND_SMS" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <application
-
-        android:name=".App"
-        android:allowBackup="false"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/icon"
-        android:label="@string/app_name"
-        android:roundIcon="@mipmap/icon_round"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.AccidentDetection"
-        android:usesCleartextTraffic="true">
-
-        <activity
-            android:name=".ui.SplashScreen"
-            android:exported="true"
-            android:windowSoftInputMode="adjustResize">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="true"/>
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <uses-permission android:name="android.permission.SEND_SMS"/>
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <!--   Needed for the "ignore battery optimisation" prompt (Play Store restricts it; fine for a project)   -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!--   Driving mode: notice that you are in a vehicle   -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION"/>
+    <application android:name=".App" android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/icon" android:label="@string/app_name" android:roundIcon="@mipmap/icon_round" android:supportsRtl="true" android:theme="@style/Theme.AccidentDetection">
+        <activity android:name=".ui.SplashScreen" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ui.MainActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.LoginPage"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.RegisterPage"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.PermissionActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.ContactsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.HistoryActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.ProfileActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.SettingsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.NearbyHelpActivity"
-            android:exported="false" />
-
-        <service
-            android:name=".service.TrackingService"
-            android:exported="false"
-            android:foregroundServiceType="location" />
-
-        <service
-            android:name=".MonitoringService"
-            android:exported="false"
-            android:foregroundServiceType="location" />
-
-        <receiver
-            android:name=".BootReceiver"
-            android:exported="true">
+        <activity android:name=".ui.MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ui.LoginPage" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ui.RegisterPage" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <!--   The countdown screen: survives rotation / dark-mode switch, never stacks two alerts   -->
+        <activity android:name=".ui.AlertActivity" android:configChanges="orientation|screenSize|keyboardHidden|uiMode" android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTask" android:screenOrientation="portrait" android:showWhenLocked="true" android:taskAffinity="" android:turnScreenOn="true"/>
+        <activity android:name=".ui.PermissionActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".ui.ContactsActivity" android:exported="false"/>
+        <activity android:name=".ui.HistoryActivity" android:exported="false"/>
+        <activity android:name=".ui.ProfileActivity" android:exported="false"/>
+        <activity android:name=".ui.SettingsActivity" android:exported="false"/>
+        <activity android:name=".ui.HistoryDetailActivity" android:exported="false"/>
+        <activity android:name=".ui.NearbyHelpActivity" android:exported="false"/>
+        <service android:name=".service.MicrophoneService" android:exported="false" android:foregroundServiceType="microphone"/>
+        <service android:name=".service.TrackingService" android:exported="false" android:foregroundServiceType="location"/>
+        <service android:name=".MonitoringService" android:exported="false" android:foregroundServiceType="location"/>
+        <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
             </intent-filter>
         </receiver>
-
+        <receiver android:name=".utils.SmsStatusReceiver" android:enabled="true" android:exported="false"/>
+        <!--   Receives "started / stopped driving" from Google Play services   -->
+        <receiver android:name=".DrivingReceiver" android:exported="false"/>
+        <!--   Lets the share sheet read the PDF reports   -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
+        </provider>
+        <activity android:name=".ui.ConsentActivity" android:exported="false"/>
+        <activity android:name=".ui.ReadinessActivity" android:exported="false"/>
+        <!--  The RETRY button on the "SMS failed" notification  -->
+        <receiver android:name=".utils.SmsRetryReceiver" android:exported="false"/>
     </application>
-
 </manifest>

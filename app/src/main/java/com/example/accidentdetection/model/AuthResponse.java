@@ -1,9 +1,11 @@
 package com.example.accidentdetection.model;
 
+import com.google.gson.annotations.SerializedName;
+
 public class AuthResponse {
-
-    private  String token;
-
+    @SerializedName("token")
+    private String token;
+    @SerializedName("name")
     private String name;
 
     public String getToken() {

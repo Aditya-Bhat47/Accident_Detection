@@ -1,0 +1,12 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F5F5F5" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView android:id="@+id/tvConsentTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Before you start" android:textColor="#D32F2F" android:textSize="26sp" android:textStyle="bold"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:layout_marginBottom="16dp" android:text="Please read this once. It is short." android:textColor="#757575" android:textSize="14sp"/>
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardCornerRadius="14dp" app:cardElevation="2dp">
+            <TextView android:id="@+id/tvConsentBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:lineSpacingMultiplier="1.2" android:padding="16dp" android:textColor="#212121" android:textSize="15sp"/>
+        </com.google.android.material.card.MaterialCardView>
+        <CheckBox android:id="@+id/cbAgree" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:buttonTint="#D32F2F" android:text="I have read this and I understand it"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnAgree" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="12dp" android:backgroundTint="#D32F2F" android:text="I AGREE - CONTINUE" android:textColor="#FFFFFF" app:cornerRadius="12dp"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnExit" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Exit" android:textColor="#757575"/>
+    </LinearLayout>
+</ScrollView>

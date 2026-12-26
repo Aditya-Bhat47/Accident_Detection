@@ -1,0 +1,4 @@
+<paths>
+    <!--  PDF reports are written here and shared through FileProvider  -->
+    <cache-path name="reports" path="reports/"/>
+</paths>

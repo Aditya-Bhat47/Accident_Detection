@@ -3,6 +3,7 @@ package com.example.accidentdetection.ui;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AlertDialog;
@@ -17,6 +18,7 @@ import com.example.accidentdetection.R;
 import com.example.accidentdetection.adapters.HistoryAdapter;
 import com.example.accidentdetection.database.AppDatabase;
 import com.example.accidentdetection.utils.BottomNavHelper;
+import com.example.accidentdetection.utils.PdfExporter;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class HistoryActivity extends AppCompatActivity {
@@ -37,6 +39,7 @@ public class HistoryActivity extends AppCompatActivity {
         RecyclerView rv = findViewById(R.id.rvHistory);
         TextView tvEmpty = findViewById(R.id.tvEmpty);
         TextView tvClear = findViewById(R.id.tvClear);
+        TextView tvExport = findViewById(R.id.tvExport);
         BottomNavigationView nav = findViewById(R.id.bottomNav);
 
         HistoryAdapter adapter = new HistoryAdapter();
@@ -48,6 +51,21 @@ public class HistoryActivity extends AppCompatActivity {
             boolean empty = list.isEmpty();
             tvEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
             tvClear.setVisibility(empty ? View.GONE : View.VISIBLE);
+            tvExport.setVisibility(empty ? View.GONE : View.VISIBLE);
+        });
+
+        tvExport.setOnClickListener(v -> {
+            tvExport.setEnabled(false);
+            AppDatabase.executor.execute(() -> {
+                java.util.List<com.example.accidentdetection.database.HistoryEntry> all =
+                        db.historyDao().getAllNow();
+                runOnUiThread(() -> PdfExporter.exportAll(this, all, (file, error) -> {
+                    tvExport.setEnabled(true);
+                    if (file != null) PdfExporter.share(this, file);
+                    else Toast.makeText(this, "Could not create the PDF: " + error,
+                            Toast.LENGTH_LONG).show();
+                }));
+            });
         });
 
         tvClear.setOnClickListener(v -> new AlertDialog.Builder(this)

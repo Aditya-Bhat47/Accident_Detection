@@ -21,6 +21,7 @@ import com.example.accidentdetection.database.AppDatabase;
 import com.example.accidentdetection.database.Contact;
 import com.example.accidentdetection.database.ContactDao;
 import com.example.accidentdetection.utils.BottomNavHelper;
+import com.example.accidentdetection.utils.PhoneValidator;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -115,8 +116,9 @@ public class ContactsActivity extends AppCompatActivity {
                 tilName.setError("Enter a name");
                 return;
             }
-            if (!phone.matches("\\d{10}")) {
-                tilPhone.setError("Enter a 10-digit number");
+            String phoneError = PhoneValidator.validate(phone);
+            if (phoneError != null) {
+                tilPhone.setError(phoneError);
                 return;
             }
             for (Contact c : current) {

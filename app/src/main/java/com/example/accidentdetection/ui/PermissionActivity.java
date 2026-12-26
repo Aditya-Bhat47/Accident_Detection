@@ -98,6 +98,10 @@ public class PermissionActivity extends AppCompatActivity {
         }
 
         if (!missing.isEmpty()) {
+            for (String permission : missing) {
+                markPermissionAsked(permission);
+            }
+
             permissionLauncher.launch(missing.toArray(new String[0]));
             return;
         }
@@ -119,28 +123,27 @@ public class PermissionActivity extends AppCompatActivity {
     }
 
     private void checkPermanentlyDenied() {
-        boolean blocked = false;
         String[] required = {
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.SEND_SMS
         };
-        for (String p : required) {
-            if (!has(p) && !ActivityCompat.shouldShowRequestPermissionRationale(this, p)) {
-                blocked = true;
+
+        for (String permission : required) {
+            if (!has(permission)
+                    && hasAskedBefore(permission)
+                    && !ActivityCompat.shouldShowRequestPermissionRationale(this, permission)) {
+
+                new AlertDialog.Builder(this)
+                        .setTitle("Permission needed")
+                        .setMessage("Location and SMS permissions are required. "
+                                + "Please enable them in Settings.")
+                        .setPositiveButton("Open Settings", (d, w) -> openAppSettings())
+                        .setNegativeButton("Cancel", null)
+                        .show();
+
+                return;
             }
         }
-        if (blocked && hasAskedBefore()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Permission needed")
-                    .setMessage("Location and SMS are required. Please enable them in Settings.")
-                    .setPositiveButton("Open Settings", (d, w) -> openAppSettings())
-                    .setNegativeButton("Cancel", null)
-                    .show();
-        }
-    }
-
-    private boolean hasAskedBefore() {
-        return true;
     }
 
     private void openAppSettings() {
@@ -193,5 +196,19 @@ public class PermissionActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private void markPermissionAsked(String permission) {
+        SharedPreferences prefs = getSharedPreferences("permission_prefs", MODE_PRIVATE);
+
+        prefs.edit()
+                .putBoolean(permission, true)
+                .apply();
+    }
+
+    private boolean hasAskedBefore(String permission) {
+        SharedPreferences prefs = getSharedPreferences("permission_prefs", MODE_PRIVATE);
+
+        return prefs.getBoolean(permission, false);
     }
 }

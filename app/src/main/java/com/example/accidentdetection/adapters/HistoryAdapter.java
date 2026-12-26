@@ -1,20 +1,19 @@
 package com.example.accidentdetection.adapters;
 
-import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.accidentdetection.R;
 import com.example.accidentdetection.database.HistoryEntry;
+import com.example.accidentdetection.detection.EventDetails;
+import com.example.accidentdetection.ui.HistoryDetailActivity;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -23,6 +22,15 @@ import java.util.List;
 import java.util.Locale;
 
 public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.VH> {
+
+    /** Red for the serious levels, green for a minor one. Shared with the details screen. */
+    public static int severityColor(String label) {
+        if ("CRITICAL".equals(label)) return Color.parseColor("#B71C1C");
+        if ("SEVERE".equals(label)) return Color.parseColor("#D32F2F");
+        if ("MODERATE".equals(label)) return Color.parseColor("#F57C00");
+        if ("MINOR".equals(label)) return Color.parseColor("#2E7D32");
+        return Color.parseColor("#757575");
+    }
 
     private List<HistoryEntry> items = new ArrayList<>();
     private final SimpleDateFormat format =
@@ -49,22 +57,28 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.VH> {
 
         String s = e.status == null ? "" : e.status.toLowerCase(Locale.ROOT);
         int color;
-        if (s.contains("sent")) color = Color.parseColor("#D32F2F");        // alert went out
-        else if (s.contains("cancel")) color = Color.parseColor("#2E7D32"); // user was fine
+        if (s.contains("fail")) color = Color.parseColor("#E65100");         // nothing reached anyone
+        else if (s.contains("partial")) color = Color.parseColor("#F57C00"); // only some parts arrived
+        else if (s.contains("sent") || s.contains("requested"))
+            color = Color.parseColor("#D32F2F");                            // alert went out
+        else if (s.contains("cancel") || s.contains("safe"))
+            color = Color.parseColor("#2E7D32");                            // user was fine
         else color = Color.parseColor("#1976D2");                           // test
         h.tvStatus.setTextColor(color);
 
-        boolean hasMap = e.mapLink != null && !e.mapLink.isEmpty();
-        h.tvMap.setVisibility(hasMap ? View.VISIBLE : View.GONE);
+        EventDetails details = EventDetails.decode(e.details);
+        if (details != null && details.hasSensors) {
+            h.tvSeverity.setText("Severity: " + details.severityLabel + " (" + details.severityIndex + "/100)");
+            h.tvSeverity.setTextColor(severityColor(details.severityLabel));
+            h.tvSeverity.setVisibility(View.VISIBLE);
+        } else {
+            h.tvSeverity.setVisibility(View.GONE);
+        }
+
         h.itemView.setOnClickListener(v -> {
-            if (!hasMap) return;
-            try {
-                v.getContext().startActivity(
-                        new Intent(Intent.ACTION_VIEW, Uri.parse(e.mapLink)));
-            } catch (ActivityNotFoundException ex) {
-                Toast.makeText(v.getContext(), "No app available to open the map",
-                        Toast.LENGTH_SHORT).show();
-            }
+            Intent open = new Intent(v.getContext(), HistoryDetailActivity.class);
+            open.putExtra(HistoryDetailActivity.EXTRA_ID, e.id);
+            v.getContext().startActivity(open);
         });
     }
 
@@ -74,7 +88,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.VH> {
     }
 
     static class VH extends RecyclerView.ViewHolder {
-        TextView tvType, tvStatus, tvDate, tvMap;
+        TextView tvType, tvStatus, tvDate, tvMap, tvSeverity;
 
         VH(View v) {
             super(v);
@@ -82,6 +96,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.VH> {
             tvStatus = v.findViewById(R.id.tvStatus);
             tvDate = v.findViewById(R.id.tvDate);
             tvMap = v.findViewById(R.id.tvMap);
+            tvSeverity = v.findViewById(R.id.tvSeverity);
         }
     }
 }
